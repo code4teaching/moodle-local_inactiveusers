@@ -49,8 +49,12 @@ class finder {
         $cutoff = ($now ?? time()) - self::days() * DAYSECS;
         [$sql, $params] = self::where($cutoff);
         $fields = 'u.id, u.firstname, u.lastname, u.email, u.username, u.auth, u.lastaccess, u.timecreated';
-        return $DB->get_records_sql("SELECT $fields FROM {user} u WHERE $sql ORDER BY u.lastaccess, u.timecreated, u.id",
-            $params, 0, $limit);
+        return $DB->get_records_sql(
+            "SELECT $fields FROM {user} u WHERE $sql ORDER BY u.lastaccess, u.timecreated, u.id",
+            $params,
+            0,
+            $limit
+        );
     }
 
     /**

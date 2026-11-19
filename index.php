@@ -41,8 +41,8 @@ echo html_writer::tag('p', get_string('previewcount', 'local_inactiveusers', $to
 
 if ($list) {
     $table = new html_table();
-    $table->head = array_map(fn($k) => get_string($k, 'local_inactiveusers'),
-        ['colname', 'colemail', 'colauth', 'collastaccess', 'colcreated']);
+    $columns = ['colname', 'colemail', 'colauth', 'collastaccess', 'colcreated'];
+    $table->head = array_map(fn($k) => get_string($k, 'local_inactiveusers'), $columns);
     foreach ($list as $u) {
         $table->data[] = [
             html_writer::link(new moodle_url('/user/profile.php', ['id' => $u->id]), s(fullname($u))),

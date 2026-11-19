@@ -46,11 +46,11 @@ final class finder_test extends advanced_testcase {
     }
 
     public function test_candidates(): void {
-        global $CFG;
+        global $CFG, $DB;
         $this->resetAfterTest();
         $u = $this->users();
         $admin = get_admin();
-        \core_user::update_user(['id' => $admin->id, 'lastaccess' => 1]);
+        $DB->set_field('user', 'lastaccess', 1, ['id' => $admin->id]);
 
         $ids = array_keys(\local_inactiveusers\local\finder::candidates());
         $this->assertContains((int)$u['inactive']->id, $ids);
