@@ -3,6 +3,11 @@
 Moodle plugin that deletes accounts nobody has used for a year (or another period), every night through a
 scheduled task. Written for schools: pupils and teachers leave, their accounts and data should not stay forever.
 
+> **Deleting is final.** Try the plugin on a test site first, check the preview with your own settings, and keep a
+> current backup of your Moodle before you switch on *Delete automatically*. Check whether your school's retention
+> rules and data protection obligations allow deleting after the period you choose. Use at your own risk: the
+> software comes without any warranty (GPL v3, sections 15 and 16).
+
 - **Inactive** = last access *and* account creation are older than the period. New accounts that were never used
   are therefore kept for one period.
 - **Never deleted:** site administrators, the guest account, accounts of other MNet hosts.
