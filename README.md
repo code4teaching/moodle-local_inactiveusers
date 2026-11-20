@@ -20,4 +20,6 @@ scheduled task. Written for schools: pupils and teachers leave, their accounts a
 Settings: *Inactive for (days)* (default 365, at least 30), *At most per night*, *Delete automatically*.
 Task: *Delete inactive accounts*, daily 03:17 (changeable under Scheduled tasks).
 
+![Settings of Inactive users](docs/settings.png)
+
 Requires Moodle 5.0 or later. License GPL v3 or later.
