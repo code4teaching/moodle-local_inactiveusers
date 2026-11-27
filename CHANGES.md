@@ -1,5 +1,9 @@
 # Changes
 
+## 0.2.1 (2026-11-27)
+
+- Code style: two multi-line conditions rewritten (Moodle Code Checker). No change in behaviour.
+
 ## 0.2.0 (2026-11-27)
 
 Answers the plugin review: deletion is now staged, warned and limited by exclusions an administrator sets.

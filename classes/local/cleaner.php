@@ -109,8 +109,8 @@ class cleaner {
         global $DB, $USER;
         $n = 0;
         foreach (array_unique(array_map('intval', $userids)) as $id) {
-            if ($id && $DB->record_exists('user', ['id' => $id, 'deleted' => 0])
-                    && !$DB->record_exists('local_inactiveusers_protect', ['userid' => $id])) {
+            $exists = $id && $DB->record_exists('user', ['id' => $id, 'deleted' => 0]);
+            if ($exists && !$DB->record_exists('local_inactiveusers_protect', ['userid' => $id])) {
                 $DB->insert_record('local_inactiveusers_protect', (object)[
                     'userid' => $id, 'usermodified' => $USER->id, 'timecreated' => time(),
                 ]);

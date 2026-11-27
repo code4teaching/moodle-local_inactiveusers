@@ -66,9 +66,8 @@ class provider implements
     public static function get_contexts_for_userid(int $userid): contextlist {
         global $DB;
         $list = new contextlist();
-        if ($DB->record_exists('local_inactiveusers_protect', ['userid' => $userid])
-                || $DB->record_exists('local_inactiveusers_protect', ['usermodified' => $userid])
-                || $DB->record_exists('local_inactiveusers_notice', ['userid' => $userid])) {
+        $protect = $DB->record_exists_select('local_inactiveusers_protect', 'userid = ? OR usermodified = ?', [$userid, $userid]);
+        if ($protect || $DB->record_exists('local_inactiveusers_notice', ['userid' => $userid])) {
             $list->add_system_context();
         }
         return $list;
