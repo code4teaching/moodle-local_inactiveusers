@@ -115,8 +115,9 @@ if ($auths = finder::excluded_auths()) {
     $excl[] = get_string('excl_auth', 'local_inactiveusers', implode(', ', $auths));
 }
 $excl[] = get_string('excl_capability', 'local_inactiveusers', count(finder::protected_by_capability()));
-if ($cohort = (int)get_config('local_inactiveusers', 'cohort')) {
-    $excl[] = get_string('excl_cohort', 'local_inactiveusers', format_string($DB->get_field('cohort', 'name', ['id' => $cohort])));
+$cohortname = $DB->get_field('cohort', 'name', ['id' => (int)get_config('local_inactiveusers', 'cohort')]);
+if ($cohortname !== false) {
+    $excl[] = get_string('excl_cohort', 'local_inactiveusers', format_string($cohortname));
 }
 $excl[] = get_string('excl_list', 'local_inactiveusers', $DB->count_records('local_inactiveusers_protect'));
 echo html_writer::tag('p', get_string('exclusions_now', 'local_inactiveusers')) . html_writer::alist($excl);
