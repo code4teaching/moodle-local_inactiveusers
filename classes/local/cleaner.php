@@ -44,7 +44,7 @@ class cleaner {
             if (!$user) {
                 continue;
             }
-            $timedelete = finder::deletion_date((int)$candidate->since, $now);
+            $timedelete = finder::deletion_date((int)$candidate->inactivesince, $now);
             try {
                 self::send_warning($user, $stage, $timedelete);
             } catch (\Throwable $e) {
@@ -147,18 +147,19 @@ class cleaner {
      * @return int number of administrators notified
      */
     public static function send_summary(array $done): int {
-        if (!array_sum($done) || !get_config('local_inactiveusers', 'adminsummary')) {
+        if (!array_sum($done) || !finder::setting_on('adminsummary', true)) {
             return 0;
         }
         $url = new \moodle_url('/local/inactiveusers/index.php');
         $a = (object)($done + [
             'site' => format_string(get_site()->fullname),
             'url' => $url->out(false),
-            'enabled' => get_config('local_inactiveusers', 'enabled') ? get_string('yes') : get_string('no'),
+            'enabled' => finder::setting_on('enabled', false) ? get_string('yes') : get_string('no'),
         ]);
         $n = 0;
         foreach (get_admins() as $admin) {
             $message = new \core\message\message();
+            $message->courseid = SITEID;
             $message->component = 'local_inactiveusers';
             $message->name = 'summary';
             $message->userfrom = \core_user::get_noreply_user();
@@ -196,6 +197,7 @@ class cleaner {
             'date' => userdate($timedelete, $sm->get_string('strftimedate', 'langconfig', null, $lang), $user->timezone),
         ];
         $message = new \core\message\message();
+        $message->courseid = SITEID;
         $message->component = 'local_inactiveusers';
         $message->name = 'warning';
         $message->userfrom = \core_user::get_noreply_user();

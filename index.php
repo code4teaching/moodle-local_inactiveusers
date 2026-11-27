@@ -55,12 +55,12 @@ if ($action === 'unprotect') {
 if ($action === 'delete') {
     require_sesskey();
     // Only accounts that are inactive and not excluded can be deleted here.
-    $ids = array_values(array_filter($ids, fn($id) => finder::is_candidate($id, finder::STAGE_FIRST)));
+    $ids = finder::filter_candidates($ids, finder::STAGE_FIRST);
     if (!$ids) {
         redirect($pageurl, get_string('noneselected', 'local_inactiveusers'), null, \core\output\notification::NOTIFY_WARNING);
     }
     if (!optional_param('confirm', 0, PARAM_BOOL)) {
-        [$in, $params] = $DB->get_in_or_equal($ids ?: [0]);
+        [$in, $params] = $DB->get_in_or_equal($ids);
         $users = $DB->get_records_select('user', "id $in", $params, 'lastname, firstname', '*', 0, 50);
         echo $OUTPUT->header();
         echo $OUTPUT->heading(get_string('deleteconfirm_title', 'local_inactiveusers'));
@@ -78,6 +78,8 @@ if ($action === 'delete') {
         echo $OUTPUT->footer();
         exit;
     }
+    core_php_time_limit::raise();
+    raise_memory_limit(MEMORY_EXTRA);
     $n = 0;
     foreach ($ids as $id) {
         if (cleaner::delete_account($id, finder::STAGE_FIRST)) {
@@ -88,8 +90,8 @@ if ($action === 'delete') {
 }
 
 $days = finder::stage_days();
-$enabled = (bool)get_config('local_inactiveusers', 'enabled');
-$warn = (bool)get_config('local_inactiveusers', 'warnusers');
+$enabled = finder::setting_on('enabled', false);
+$warn = finder::setting_on('warnusers', true);
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('manage', 'local_inactiveusers'));
@@ -104,7 +106,7 @@ echo $OUTPUT->notification(get_string($warn ? 'warn_on' : 'warn_off', 'local_ina
 
 // Active exclusions, so the administrator sees what is never touched.
 $excl = [get_string('excl_admins', 'local_inactiveusers')];
-if (!get_config('local_inactiveusers', 'includesuspended')) {
+if (!finder::setting_on('includesuspended', false)) {
     $excl[] = get_string('excl_suspended', 'local_inactiveusers');
 }
 if ($auths = finder::excluded_auths()) {

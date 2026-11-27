@@ -84,7 +84,11 @@ class provider implements
             return;
         }
         $userlist->add_from_sql('userid', 'SELECT userid FROM {local_inactiveusers_protect}', []);
-        $userlist->add_from_sql('usermodified', 'SELECT usermodified FROM {local_inactiveusers_protect}', []);
+        $userlist->add_from_sql(
+            'usermodified',
+            'SELECT usermodified FROM {local_inactiveusers_protect} WHERE usermodified > 0',
+            []
+        );
         $userlist->add_from_sql('userid', 'SELECT userid FROM {local_inactiveusers_notice}', []);
     }
 

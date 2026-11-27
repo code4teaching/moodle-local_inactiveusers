@@ -45,6 +45,19 @@ class finder {
     public const GRACE_DAYS = 30;
 
     /**
+     * A checkbox setting; unset (for example after an upgrade, before the new settings were saved) counts as its
+     * default.
+     *
+     * @param string $name
+     * @param bool $default
+     * @return bool
+     */
+    public static function setting_on(string $name, bool $default): bool {
+        $value = get_config('local_inactiveusers', $name);
+        return $value === false ? $default : (bool)$value;
+    }
+
+    /**
      * Deletion period in days from the settings (at least 30, default 365).
      *
      * @return int
@@ -74,13 +87,13 @@ class finder {
      * @param int $stage STAGE_FIRST, STAGE_SECOND or STAGE_DELETE
      * @param int $limit 0 = all
      * @param int|null $now for tests
-     * @return \stdClass[] id, firstname, lastname, email, username, auth, lastaccess, timecreated, suspended, since
+     * @return \stdClass[] id, firstname, lastname, email, username, auth, lastaccess, timecreated, suspended, inactivesince
      */
     public static function candidates(int $stage = self::STAGE_DELETE, int $limit = 0, ?int $now = null): array {
         global $DB;
         [$sql, $params] = self::where($stage, $now ?? time());
         return $DB->get_records_sql(
-            "SELECT " . self::fields() . " FROM {user} u WHERE $sql ORDER BY since, u.id",
+            "SELECT " . self::fields() . " FROM {user} u WHERE $sql ORDER BY inactivesince, u.id",
             $params,
             0,
             $limit
@@ -105,7 +118,7 @@ class finder {
             $params['nextcut'] = $now - $next * DAYSECS;
         }
         return $DB->get_records_sql(
-            "SELECT " . self::fields() . " FROM {user} u WHERE $sql ORDER BY since, u.id",
+            "SELECT " . self::fields() . " FROM {user} u WHERE $sql ORDER BY inactivesince, u.id",
             $params,
             0,
             $limit
@@ -142,7 +155,7 @@ class finder {
                                WHERE n.userid = u.id AND n.timesent <= :graced AND n.timesent >= " . self::since() . ")";
         $params['graced'] = $now - self::GRACE_DAYS * DAYSECS;
         return $DB->get_records_sql(
-            "SELECT " . self::fields() . " FROM {user} u WHERE $sql ORDER BY since, u.id",
+            "SELECT " . self::fields() . " FROM {user} u WHERE $sql ORDER BY inactivesince, u.id",
             $params,
             0,
             $limit
@@ -171,7 +184,7 @@ class finder {
                                    WHERE n.userid = u.id AND n.stage >= :stage AND n.timesent >= " . self::since() . ")";
         $params['stage'] = $stage;
         return $DB->get_records_sql(
-            "SELECT " . self::fields() . " FROM {user} u WHERE $sql ORDER BY since, u.id",
+            "SELECT " . self::fields() . " FROM {user} u WHERE $sql ORDER BY inactivesince, u.id",
             $params,
             0,
             $limit
@@ -211,21 +224,25 @@ class finder {
     }
 
     /**
-     * Stage of an inactive account by the date it is inactive since.
+     * Those of the given accounts that are inactive in the stage (or later) and not excluded, in one query.
      *
-     * @param int $since
+     * @param int[] $userids
+     * @param int $stage
      * @param int|null $now for tests
-     * @return int 0 if not inactive yet
+     * @return int[]
      */
-    public static function stage_of(int $since, ?int $now = null): int {
-        $now = $now ?? time();
-        $stage = 0;
-        foreach (self::stage_days() as $s => $days) {
-            if ($since < $now - $days * DAYSECS) {
-                $stage = $s;
-            }
+    public static function filter_candidates(array $userids, int $stage, ?int $now = null): array {
+        global $DB;
+        $userids = array_values(array_filter(array_unique(array_map('intval', $userids))));
+        if (!$userids) {
+            return [];
         }
-        return $stage;
+        [$sql, $params] = self::where($stage, $now ?? time());
+        [$in, $inparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'sel');
+        return array_map('intval', $DB->get_fieldset_sql(
+            "SELECT u.id FROM {user} u WHERE u.id $in AND $sql ORDER BY u.id",
+            $params + $inparams
+        ));
     }
 
     /**
@@ -272,7 +289,7 @@ class finder {
     private static function fields(): string {
         return 'u.id, u.firstname, u.lastname, u.firstnamephonetic, u.lastnamephonetic, u.middlename, u.alternatename, '
             . 'u.email, u.username, u.auth, u.lastaccess, u.timecreated, u.suspended, '
-            . self::since() . ' AS since';
+            . self::since() . ' AS inactivesince';
     }
 
     /**
@@ -304,7 +321,7 @@ class finder {
                 AND NOT EXISTS (SELECT 1 FROM {local_inactiveusers_protect} p WHERE p.userid = u.id)";
         $params += ['local' => $CFG->mnet_localhost_id, 'cutoff' => $now - $days * DAYSECS];
 
-        if (!get_config('local_inactiveusers', 'includesuspended')) {
+        if (!self::setting_on('includesuspended', false)) {
             $sql .= " AND u.suspended = 0";
         }
         $auths = self::excluded_auths();

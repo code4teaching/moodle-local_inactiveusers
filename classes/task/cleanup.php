@@ -47,7 +47,7 @@ class cleanup extends \core\task\scheduled_task {
         $finder::forget_returned();
 
         $done = ['first' => 0, 'second' => 0, 'deleted' => 0];
-        if (get_config('local_inactiveusers', 'warnusers')) {
+        if ($finder::setting_on('warnusers', true)) {
             $done['second'] = $cleaner::warn($finder::STAGE_SECOND);
             $rest = $cleaner::MAX_WARNINGS - $done['second'];
             $done['first'] = $rest > 0 ? $cleaner::warn($finder::STAGE_FIRST, $rest) : 0;
@@ -56,7 +56,7 @@ class cleanup extends \core\task\scheduled_task {
             mtrace('Inactive users: warnings switched off in the settings.');
         }
 
-        if (get_config('local_inactiveusers', 'enabled')) {
+        if ($finder::setting_on('enabled', false)) {
             $max = max(1, (int)(get_config('local_inactiveusers', 'maxperrun') ?: 100));
             $done['deleted'] = $cleaner::delete_due($max);
             mtrace("Inactive users: {$done['deleted']} accounts deleted (inactive for more than " .

@@ -121,6 +121,22 @@ final class finder_test extends advanced_testcase {
 
         cleaner::unprotect([$listed->id]);
         $this->assertContains((int)$listed->id, $this->ids(finder::STAGE_FIRST));
+
+        // The selection on the management page: only candidates survive.
+        $this->assertEquals(
+            [(int)$plain->id, (int)$listed->id],
+            finder::filter_candidates([$plain->id, $listed->id, $service->id, $manager->id, get_admin()->id], finder::STAGE_FIRST)
+        );
+    }
+
+    public function test_unset_settings_count_as_defaults(): void {
+        $this->resetAfterTest();
+        unset_config('warnusers', 'local_inactiveusers');
+        unset_config('enabled', 'local_inactiveusers');
+        $this->assertTrue(finder::setting_on('warnusers', true));
+        $this->assertFalse(finder::setting_on('enabled', false));
+        set_config('warnusers', 0, 'local_inactiveusers');
+        $this->assertFalse(finder::setting_on('warnusers', true));
     }
 
     public function test_task_warns_once_and_deletes_only_after_grace(): void {
