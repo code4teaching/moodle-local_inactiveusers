@@ -17,7 +17,12 @@
 namespace local_inactiveusers\task;
 
 /**
- * Scheduled task: deletes inactive accounts, only if switched on in the settings.
+ * Scheduled task: warns inactive accounts and, if switched on, deletes the ones that are due.
+ *
+ * Each night: warnings of accounts that were used again are removed; accounts inactive longer than the second
+ * and the first warning period get their warning (each once, by message and e-mail); if "Delete automatically"
+ * is on, accounts inactive for the whole period that were warned at least 30 days ago are deleted; the site
+ * administrators get a summary if anything happened.
  *
  * @package    local_inactiveusers
  * @copyright  2026 Holger Sebastião
@@ -34,30 +39,32 @@ class cleanup extends \core\task\scheduled_task {
     }
 
     /**
-     * Deletes up to "maxperrun" inactive accounts.
+     * Warns, deletes, reports.
      */
     public function execute(): void {
-        global $DB, $CFG;
-        require_once($CFG->dirroot . '/user/lib.php');
-        if (!get_config('local_inactiveusers', 'enabled')) {
-            mtrace('Inactive users: switched off in the settings, nothing deleted.');
-            return;
+        $finder = \local_inactiveusers\local\finder::class;
+        $cleaner = \local_inactiveusers\local\cleaner::class;
+        $finder::forget_returned();
+
+        $done = ['first' => 0, 'second' => 0, 'deleted' => 0];
+        if (get_config('local_inactiveusers', 'warnusers')) {
+            $done['second'] = $cleaner::warn($finder::STAGE_SECOND);
+            $rest = $cleaner::MAX_WARNINGS - $done['second'];
+            $done['first'] = $rest > 0 ? $cleaner::warn($finder::STAGE_FIRST, $rest) : 0;
+            mtrace("Inactive users: {$done['first']} first and {$done['second']} second warnings sent.");
+        } else {
+            mtrace('Inactive users: warnings switched off in the settings.');
         }
-        $max = max(1, (int)(get_config('local_inactiveusers', 'maxperrun') ?: 100));
-        $deleted = 0;
-        foreach (\local_inactiveusers\local\finder::candidates($max) as $candidate) {
-            $user = $DB->get_record('user', ['id' => $candidate->id, 'deleted' => 0]);
-            if (!$user || is_siteadmin($user)) {
-                continue;
-            }
-            try {
-                delete_user($user);
-                $deleted++;
-            } catch (\Throwable $e) {
-                mtrace("Inactive users: account {$user->id} could not be deleted: " . $e->getMessage());
-            }
+
+        if (get_config('local_inactiveusers', 'enabled')) {
+            $max = max(1, (int)(get_config('local_inactiveusers', 'maxperrun') ?: 100));
+            $done['deleted'] = $cleaner::delete_due($max);
+            mtrace("Inactive users: {$done['deleted']} accounts deleted (inactive for more than " .
+                $finder::days() . " days, warned at least " . $finder::GRACE_DAYS . " days ago).");
+        } else {
+            mtrace('Inactive users: automatic deletion switched off in the settings, nothing deleted.');
         }
-        mtrace("Inactive users: $deleted accounts deleted (inactive for more than " .
-            \local_inactiveusers\local\finder::days() . " days).");
+
+        $cleaner::send_summary($done);
     }
 }

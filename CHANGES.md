@@ -1,5 +1,22 @@
 # Changes
 
+## 0.2.0 (2026-11-27)
+
+Answers the plugin review: deletion is now staged, warned and limited by exclusions an administrator sets.
+
+- **Warnings before deletion:** after 182 and 273 days of inactivity (settings) the person gets a notification and
+  an email with the deletion date; logging in starts the period anew. Accounts are deleted automatically only when
+  the last warning was sent at least 30 days before, so nobody is deleted without a warning, also not right after
+  installing or upgrading.
+- **Exclusions:** suspended accounts are kept unless *Delete suspended accounts too* is on; excluded authentication
+  methods (default *No login* and *Web services*); the capability `local/inactiveusers:protect` in the system
+  context (managers by default); an excluded cohort; a protection list for single accounts.
+- **Management page** instead of the preview: accounts by stage (first warning, second warning, to be deleted),
+  with the warning sent, *Delete selected now* (with confirmation), *Protect selected* and *Remove protection*.
+- **Summary to administrators** after each run that warned or deleted accounts (notification and email).
+- *Delete automatically* stays off after installation. New tables for the protection list and the warnings sent,
+  declared in the privacy provider (export and deletion).
+
 ## 0.1.1 (2026-11-21)
 
 - Follows the Moodle coding style; tests run without `core_user::update_user`.

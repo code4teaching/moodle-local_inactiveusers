@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Inactive users: deletes accounts that have not been used for a year (or another period).
+ * Inactive users: warns accounts that have not been used for a long time, then deletes them.
  *
  * @package    local_inactiveusers
  * @copyright  2026 Holger Sebastião

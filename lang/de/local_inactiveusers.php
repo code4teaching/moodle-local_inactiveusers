@@ -24,25 +24,109 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['actions'] = 'Warnungen und Löschen';
+$string['adminsummary'] = 'Zusammenfassung an die Admins';
+$string['adminsummary_desc'] = 'Nach jedem Lauf, in dem gewarnt oder gelöscht wurde, bekommen die Website-Administrator:innen eine Mitteilung und E-Mail mit den Zahlen und einem Link zur Verwaltung.';
+$string['btn_delete'] = 'Ausgewählte jetzt löschen …';
+$string['btn_protect'] = 'Ausgewählte schützen';
+$string['btn_unprotect'] = 'Schutz aufheben';
+$string['cohort'] = 'Globale Gruppe ausnehmen';
+$string['cohort_desc'] = 'Mitglieder dieser globalen Gruppe (Kohorte) werden nie gewarnt oder gelöscht.';
 $string['colauth'] = 'Anmeldeart';
 $string['colcreated'] = 'Angelegt';
 $string['colemail'] = 'E-Mail';
 $string['collastaccess'] = 'Letzter Zugriff';
 $string['colname'] = 'Name';
 $string['colnever'] = 'nie';
-$string['days'] = 'Inaktiv seit (Tage)';
-$string['days_desc'] = 'Mindestens 30. 365 = ein Jahr.';
+$string['colwarned'] = 'Gewarnt';
+$string['days'] = 'Löschen nach (Tage inaktiv)';
+$string['days_desc'] = 'Mindestens 30. 365 = ein Jahr. Inaktiv seit dem letzten Zugriff, bei nie genutzten Konten seit der Anlage.';
+$string['deleteconfirm'] = '{$a} Konten endgültig löschen? Moodle entfernt dabei Einschreibungen, Rollen, Gruppen, Bewertungen und Abgaben dieser Personen. Das lässt sich nicht rückgängig machen.';
+$string['deleteconfirm_title'] = 'Konten jetzt löschen';
+$string['deleted_done'] = '{$a} Konten gelöscht.';
+$string['deletenow'] = 'Endgültig löschen';
 $string['enabled'] = 'Automatisch löschen';
-$string['enabled_desc'] = 'Eingeschaltet löscht die geplante Aufgabe jede Nacht inaktive Konten. Nach der Installation aus.';
-$string['intro'] = 'Löscht Konten, die im eingestellten Zeitraum nicht genutzt wurden: letzter Zugriff und Anlage liegen beide länger zurück. Website-Administratoren und das Gastkonto werden nie gelöscht. Löschen ist endgültig. <a href="{$a}">Erst die Vorschau prüfen</a>, dann einschalten.';
-$string['maxperrun'] = 'Höchstens pro Nacht';
+$string['enabled_desc'] = 'Eingeschaltet löscht die geplante Aufgabe jede Nacht die Konten, die länger als der Zeitraum inaktiv sind und mindestens 30 Tage vorher gewarnt wurden. Ohne Warnung wird nie automatisch gelöscht. Nach der Installation aus.';
+$string['excl_admins'] = 'Website-Administrator:innen, das Gastkonto und Konten anderer MNet-Server';
+$string['excl_auth'] = 'Anmeldearten: {$a}';
+$string['excl_capability'] = 'Personen mit der Berechtigung „Vor Löschung schützen“ (local/inactiveusers:protect, voreingestellt Manager:innen): {$a}';
+$string['excl_cohort'] = 'Mitglieder der globalen Gruppe „{$a}“';
+$string['excl_list'] = 'Konten auf der Schutzliste: {$a}';
+$string['excl_suspended'] = 'Gesperrte Konten';
+$string['excludeauth'] = 'Anmeldearten ausnehmen';
+$string['excludeauth_desc'] = 'Konten mit diesen Anmeldearten werden nie gewarnt oder gelöscht, etwa Dienstkonten (Webservice) und „Kein Login“.';
+$string['exclusions'] = 'Ausnahmen';
+$string['exclusions_desc'] = 'Website-Administrator:innen und das Gastkonto werden nie gelöscht. Wer die Berechtigung local/inactiveusers:protect auf Systemebene hat (voreingestellt Manager:innen), auch nicht. Einzelne Konten schützt du auf der Verwaltungsseite.';
+$string['exclusions_now'] = 'Nie gewarnt oder gelöscht werden:';
+$string['inactiveusers:protect'] = 'Vor Löschung als inaktives Konto schützen';
+$string['includesuspended'] = 'Gesperrte Konten auch löschen';
+$string['includesuspended_desc'] = 'Aus: Gesperrte Konten (etwa für Unterlagen aufbewahrte) bleiben, werden nicht gewarnt und nicht gelöscht.';
+$string['intro'] = 'Warnt Konten, die lange nicht genutzt wurden, per Mitteilung und E-Mail und löscht sie nach dem eingestellten Zeitraum. Löschen ist endgültig. <a href="{$a}">Erst die Verwaltungsseite prüfen</a>, dann einschalten.';
+$string['listcapped'] = 'Angezeigt werden die ersten {$a}.';
+$string['manage'] = 'Inaktive Konten verwalten';
+$string['maxperrun'] = 'Höchstens pro Nacht löschen';
 $string['maxperrun_desc'] = 'Obergrenze der Löschungen pro Lauf, schützt vor Fehlern in den Einstellungen. Der Rest folgt in den nächsten Nächten.';
+$string['messageprovider:summary'] = 'Zusammenfassung zu inaktiven Konten (für Admins)';
+$string['messageprovider:warning'] = 'Warnung vor dem Löschen des eigenen Kontos';
+$string['nocohort'] = 'keine';
+$string['noneselected'] = 'Keine Konten ausgewählt.';
+$string['periods'] = 'Zeiträume';
 $string['pluginname'] = 'Inaktive Konten';
-$string['preview'] = 'Vorschau: Konten, die gelöscht werden';
-$string['previewcount'] = 'Inaktive Konten: {$a}';
 $string['previewmore'] = '… und {$a} weitere.';
-$string['privacy:metadata'] = 'Das Plugin speichert keine personenbezogenen Daten. Es löscht inaktive Konten über Moodle selbst.';
+$string['privacy:metadata:core_message'] = 'Warnungen an die Konten und Zusammenfassungen an die Admins werden als Moodle-Mitteilungen (und E-Mail) verschickt.';
+$string['privacy:metadata:notice'] = 'Verschickte Warnungen vor dem Löschen eines inaktiven Kontos.';
+$string['privacy:metadata:notice:stage'] = 'Erste oder zweite Warnung.';
+$string['privacy:metadata:notice:timedelete'] = 'In der Warnung genannter Löschtermin.';
+$string['privacy:metadata:notice:timesent'] = 'Zeitpunkt der Warnung.';
+$string['privacy:metadata:notice:userid'] = 'Gewarntes Konto.';
+$string['privacy:metadata:protect'] = 'Konten, die eine Admin vor dem Löschen geschützt hat.';
+$string['privacy:metadata:protect:timecreated'] = 'Zeitpunkt des Schutzes.';
+$string['privacy:metadata:protect:userid'] = 'Geschütztes Konto.';
+$string['privacy:metadata:protect:usermodified'] = 'Admin, die das Konto geschützt hat.';
+$string['protected_done'] = '{$a} Konten geschützt.';
+$string['protectempty'] = 'Keine Konten auf der Schutzliste.';
+$string['protectlist'] = 'Schutzliste';
 $string['settings'] = 'Einstellungen';
-$string['status_off'] = 'Automatisches Löschen ist AUS. Inaktiv seit mehr als {$a->days} Tagen; gelöscht wird erst, wenn du es einschaltest.';
-$string['status_on'] = 'Automatisches Löschen ist AN: Jede Nacht werden bis zu {$a->max} Konten gelöscht, die länger als {$a->days} Tage inaktiv sind.';
-$string['taskcleanup'] = 'Inaktive Konten löschen';
+$string['stage1'] = 'Länger als {$a} Tage inaktiv (erste Warnung)';
+$string['stage2'] = 'Länger als {$a} Tage inaktiv (zweite Warnung)';
+$string['stage3'] = 'Länger als {$a} Tage inaktiv (wird gelöscht)';
+$string['stageempty'] = 'Keine Konten.';
+$string['status_off'] = 'Automatisches Löschen ist AUS. Konten, die länger als {$a->days} Tage inaktiv sind, löschst du hier selbst oder schaltest das Löschen in den Einstellungen ein.';
+$string['status_on'] = 'Automatisches Löschen ist AN: Jede Nacht werden bis zu {$a->max} Konten gelöscht, die länger als {$a->days} Tage inaktiv sind und mindestens {$a->grace} Tage vorher gewarnt wurden.';
+$string['summary_body'] = 'Inaktive Konten auf {$a->site}, letzter Lauf:
+
+Erste Warnungen verschickt: {$a->first}
+Zweite Warnungen verschickt: {$a->second}
+Konten gelöscht: {$a->deleted}
+Automatisches Löschen eingeschaltet: {$a->enabled}
+
+Verwalten, schützen oder sofort löschen: {$a->url}';
+$string['summary_subject'] = '{$a->site}: inaktive Konten – {$a->first} + {$a->second} gewarnt, {$a->deleted} gelöscht';
+$string['taskcleanup'] = 'Inaktive Konten warnen und löschen';
+$string['unprotected_done'] = 'Schutz bei {$a} Konten aufgehoben.';
+$string['warn_off'] = 'Warnungen sind AUS. Ohne Warnung löscht die Aufgabe nichts automatisch.';
+$string['warn_on'] = 'Warnungen sind AN: nach {$a->first} und nach {$a->second} Tagen Inaktivität je eine Mitteilung und E-Mail an die Person.';
+$string['warnedon'] = 'am {$a->sent}, Löschung ab {$a->delete}';
+$string['warnfirst'] = 'Erste Warnung nach (Tage inaktiv)';
+$string['warnfirst_desc'] = '182 = etwa sechs Monate.';
+$string['warning_body'] = 'Hallo {$a->name},
+
+dein Konto auf {$a->site} wurde lange nicht genutzt. Aus Datenschutzgründen werden ungenutzte Konten gelöscht. Dein Konto wird ab dem {$a->date} gelöscht, mit deinen Kurseinschreibungen, Abgaben und Bewertungen.
+
+Willst du es behalten, melde dich einfach vorher einmal an: {$a->url}
+
+Diese Nachricht wurde automatisch verschickt.';
+$string['warning_body_last'] = 'Hallo {$a->name},
+
+letzte Erinnerung: Dein Konto auf {$a->site} wurde lange nicht genutzt und wird ab dem {$a->date} gelöscht, mit deinen Kurseinschreibungen, Abgaben und Bewertungen.
+
+Willst du es behalten, melde dich einfach vorher einmal an: {$a->url}
+
+Diese Nachricht wurde automatisch verschickt.';
+$string['warning_login'] = 'Jetzt anmelden';
+$string['warning_subject'] = '{$a->site}: Dein Konto wird ab dem {$a->date} gelöscht';
+$string['warningfailed'] = 'Die Warnung konnte nicht verschickt werden.';
+$string['warnsecond'] = 'Zweite Warnung nach (Tage inaktiv)';
+$string['warnsecond_desc'] = '273 = etwa neun Monate. Liegt immer vor dem Löschen; gelöscht wird frühestens 30 Tage nach der letzten Warnung.';
+$string['warnusers'] = 'Konten vor dem Löschen warnen';
+$string['warnusers_desc'] = 'Nach der ersten und der zweiten Frist bekommt die Person je eine Mitteilung und E-Mail mit dem Löschtermin. Meldet sie sich an, beginnt die Frist neu.';
