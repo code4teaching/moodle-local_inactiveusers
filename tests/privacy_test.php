@@ -57,6 +57,10 @@ final class privacy_test extends provider_testcase {
 
         $contexts = provider::get_contexts_for_userid($user->id)->get_contextids();
         $this->assertEquals([$context->id], array_values($contexts));
+        // The administrator who protected the account has data here too (usermodified).
+        $admincontexts = provider::get_contexts_for_userid((int)get_admin()->id)->get_contextids();
+        $this->assertEquals([$context->id], array_values($admincontexts));
+        $this->assertEmpty(provider::get_contexts_for_userid((int)$this->getDataGenerator()->create_user()->id)->get_contextids());
 
         $this->export_context_data_for_user($user->id, $context, 'local_inactiveusers');
         $data = writer::with_context($context)->get_data([get_string('pluginname', 'local_inactiveusers')]);

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.2.2 (2026-11-27)
+
+- Tests: the privacy provider also finds the administrator who protected an account, and nothing for an
+  unrelated user. No change in behaviour.
+
 ## 0.2.1 (2026-11-27)
 
 - Code style: two multi-line conditions rewritten (Moodle Code Checker). No change in behaviour.
