@@ -61,22 +61,16 @@ if ($hassiteconfig) {
     // Warnings and deletion.
     $settings->add(new admin_setting_heading('local_inactiveusers/actions', get_string('actions', 'local_inactiveusers'), ''));
     $settings->add(new admin_setting_configcheckbox(
-        'local_inactiveusers/warnusers',
-        get_string('warnusers', 'local_inactiveusers'),
-        get_string('warnusers_desc', 'local_inactiveusers'),
-        1
+        'local_inactiveusers/enabled',
+        get_string('enabled', 'local_inactiveusers'),
+        get_string('enabled_desc', 'local_inactiveusers'),
+        0
     ));
     $settings->add(new admin_setting_configcheckbox(
         'local_inactiveusers/adminsummary',
         get_string('adminsummary', 'local_inactiveusers'),
         get_string('adminsummary_desc', 'local_inactiveusers'),
         1
-    ));
-    $settings->add(new admin_setting_configcheckbox(
-        'local_inactiveusers/enabled',
-        get_string('enabled', 'local_inactiveusers'),
-        get_string('enabled_desc', 'local_inactiveusers'),
-        0
     ));
     $settings->add(new admin_setting_configtext(
         'local_inactiveusers/maxperrun',

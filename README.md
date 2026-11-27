@@ -5,7 +5,7 @@ period), every night through a scheduled task. Written for schools: pupils and t
 and data should not stay forever.
 
 > **Deleting is final.** Try the plugin on a test site first, check the management page with your own settings, and keep a
-> current backup of your Moodle before you switch on *Delete automatically*. Check whether your school's retention
+> current backup of your Moodle before you switch on *Warn and delete automatically*. Check whether your school's retention
 > rules and data protection obligations allow deleting after the period you choose. Use at your own risk: the
 > software comes without any warranty (GPL v3, sections 15 and 16).
 
@@ -26,14 +26,14 @@ and data should not stay forever.
 - **Management page** (*Site administration → Plugins → Local plugins → Inactive users → Manage inactive accounts*):
   accounts by stage with the warning sent, *Delete selected now* (with confirmation), *Protect selected*, and the
   protection list with *Remove protection*.
-- **Off after installation.** Warnings and the management page work at once; the nightly deletion only after
-  *Delete automatically* is switched on. *At most per night* (default 100) limits the damage of a wrong setting.
+- **Off after installation.** The management page works at once; warnings and the nightly deletion start only
+  after *Warn and delete automatically* is switched on, so no email announces a deletion that will not happen. *At most per night* (default 100) limits the damage of a wrong setting.
 - **Summary to administrators** after each run that warned or deleted accounts.
 - Deleting uses Moodle's own `delete_user()`: enrolments, role assignments, group memberships, grades and
   submissions are removed, the user record is anonymised, events are logged. Deleting is final.
 
 Settings: *First warning after*, *Second warning after*, *Delete after (days inactive)* (default 182, 273, 365),
-*Warn accounts before deletion*, *Summary to administrators*, *Delete automatically*, *At most per night*,
+*Warn and delete automatically*, *Summary to administrators*, *At most per night*,
 *Delete suspended accounts too*, *Exclude authentication methods*, *Exclude cohort*.
 Task: *Warn and delete inactive accounts*, daily 03:17 (changeable under Scheduled tasks).
 

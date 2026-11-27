@@ -14,7 +14,9 @@ Answers the plugin review: deletion is now staged, warned and limited by exclusi
 - **Management page** instead of the preview: accounts by stage (first warning, second warning, to be deleted),
   with the warning sent, *Delete selected now* (with confirmation), *Protect selected* and *Remove protection*.
 - **Summary to administrators** after each run that warned or deleted accounts (notification and email).
-- *Delete automatically* stays off after installation. New tables for the protection list and the warnings sent,
+- One switch, *Warn and delete automatically* (off after installation): warnings only go out when the deletion
+  they announce will happen. Never deleted before the date named in the warning, also when the period is
+  shortened later. New tables for the protection list and the warnings sent,
   declared in the privacy provider (export and deletion).
 
 ## 0.1.1 (2026-11-21)

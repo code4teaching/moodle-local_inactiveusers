@@ -153,7 +153,6 @@ class cleaner {
         $a = (object)($done + [
             'site' => format_string(get_site()->fullname),
             'url' => $url->out(false),
-            'enabled' => finder::setting_on('enabled', false) ? get_string('yes') : get_string('no'),
         ]);
         $n = 0;
         foreach (get_admins() as $admin) {

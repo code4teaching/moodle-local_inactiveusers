@@ -45,8 +45,8 @@ $string['deleteconfirm'] = 'Delete {$a} accounts permanently? Moodle removes the
 $string['deleteconfirm_title'] = 'Delete accounts now';
 $string['deleted_done'] = '{$a} accounts deleted.';
 $string['deletenow'] = 'Delete permanently';
-$string['enabled'] = 'Delete automatically';
-$string['enabled_desc'] = 'When switched on, the scheduled task deletes every night the accounts inactive for longer than the period that were warned at least 30 days before. Accounts are never deleted automatically without a warning. Off after installation.';
+$string['enabled'] = 'Warn and delete automatically';
+$string['enabled_desc'] = 'When switched on, the scheduled task warns the people concerned every night by notification and email (after the first and the second period, with the deletion date) and deletes the accounts whose announced date has come, at the earliest 30 days after the warning. Logging in starts anew. When off, nobody is warned and nothing is deleted automatically; you can still delete and protect on the management page. Off after installation.';
 $string['excl_admins'] = 'Site administrators, the guest account and accounts of other MNet hosts';
 $string['excl_auth'] = 'Authentication methods: {$a}';
 $string['excl_capability'] = 'Holders of the capability "Protect from deletion" (local/inactiveusers:protect, managers by default): {$a}';
@@ -61,7 +61,7 @@ $string['exclusions_now'] = 'Never warned or deleted:';
 $string['inactiveusers:protect'] = 'Protect from deletion as an inactive account';
 $string['includesuspended'] = 'Delete suspended accounts too';
 $string['includesuspended_desc'] = 'Off: suspended accounts (for example kept for records) stay; they are neither warned nor deleted.';
-$string['intro'] = 'Warns accounts that have not been used for a long time by notification and email, and deletes them after the set period. Deleting is final. <a href="{$a}">Check the management page first</a>, then switch on.';
+$string['intro'] = 'Warns accounts that have not been used for a long time by notification and email, and deletes them after the set period. Deleting is final. <a href="{$a}">Check the management page first</a>, then switch on "Warn and delete automatically".';
 $string['listcapped'] = 'Showing the first {$a}.';
 $string['manage'] = 'Manage inactive accounts';
 $string['maxperrun'] = 'Delete at most per night';
@@ -91,21 +91,19 @@ $string['stage1'] = 'Inactive for more than {$a} days (first warning)';
 $string['stage2'] = 'Inactive for more than {$a} days (second warning)';
 $string['stage3'] = 'Inactive for more than {$a} days (to be deleted)';
 $string['stageempty'] = 'No accounts.';
-$string['status_off'] = 'Automatic deletion is OFF. Delete accounts inactive for more than {$a->days} days here yourself, or switch on deletion in the settings.';
-$string['status_on'] = 'Automatic deletion is ON: every night up to {$a->max} accounts are deleted that have been inactive for more than {$a->days} days and were warned at least {$a->grace} days before.';
+$string['status_off'] = 'Warn and delete automatically is OFF: nobody is warned, nothing is deleted automatically. Delete or protect accounts here yourself, or switch it on in the settings.';
+$string['status_on'] = 'Warn and delete automatically is ON: every night up to {$a->max} accounts are deleted that have been inactive for more than {$a->days} days and whose announced date has come (at the earliest {$a->grace} days after the warning).';
 $string['summary_body'] = 'Inactive accounts on {$a->site}, last run:
 
 First warnings sent: {$a->first}
 Second warnings sent: {$a->second}
 Accounts deleted: {$a->deleted}
-Automatic deletion switched on: {$a->enabled}
 
 Manage, protect or delete now: {$a->url}';
 $string['summary_subject'] = '{$a->site}: inactive accounts – {$a->first} + {$a->second} warned, {$a->deleted} deleted';
 $string['taskcleanup'] = 'Warn and delete inactive accounts';
 $string['unprotected_done'] = 'Protection removed from {$a} accounts.';
-$string['warn_off'] = 'Warnings are OFF. Without a warning the task deletes nothing automatically.';
-$string['warn_on'] = 'Warnings are ON: after {$a->first} and after {$a->second} days of inactivity the person gets a notification and email each.';
+$string['warn_on'] = 'Warnings go out after {$a->first} and after {$a->second} days of inactivity, each by notification and email to the person.';
 $string['warnedon'] = 'on {$a->sent}, deletion from {$a->delete}';
 $string['warnfirst'] = 'First warning after (days inactive)';
 $string['warnfirst_desc'] = '182 = about six months.';
@@ -128,5 +126,3 @@ $string['warning_subject'] = '{$a->site}: your account will be deleted from {$a-
 $string['warningfailed'] = 'The warning could not be sent.';
 $string['warnsecond'] = 'Second warning after (days inactive)';
 $string['warnsecond_desc'] = '273 = about nine months. Always before the deletion; accounts are deleted at the earliest 30 days after the last warning.';
-$string['warnusers'] = 'Warn accounts before deletion';
-$string['warnusers_desc'] = 'After the first and the second period the person gets a notification and email each, with the deletion date. Logging in starts the period anew.';

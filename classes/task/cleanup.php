@@ -20,12 +20,12 @@ use local_inactiveusers\local\cleaner;
 use local_inactiveusers\local\finder;
 
 /**
- * Scheduled task: warns inactive accounts and, if switched on, deletes the ones that are due.
+ * Scheduled task: warns inactive accounts and deletes the ones that are due, if "Delete automatically" is on.
  *
- * Each night: warnings of accounts that were used again are removed; accounts inactive longer than the second
- * and the first warning period get their warning (each once, by message and e-mail); if "Delete automatically"
- * is on, accounts inactive for the whole period that were warned at least 30 days ago are deleted; the site
- * administrators get a summary if anything happened.
+ * Each night: warnings of accounts that were used again are removed; then, only if switched on, accounts
+ * inactive longer than the second and the first warning period get their warning (each once, by message and
+ * e-mail), accounts past the deletion date named in their warning are deleted, and the site administrators get
+ * a summary if anything happened.
  *
  * @package    local_inactiveusers
  * @copyright  2026 Holger Sebastião
@@ -47,24 +47,21 @@ class cleanup extends \core\task\scheduled_task {
     public function execute(): void {
         finder::forget_returned();
 
+        // Warnings only go out when the deletion they announce will happen.
+        if (!finder::setting_on('enabled', false)) {
+            mtrace('Inactive users: automatic deletion switched off in the settings, nobody warned or deleted.');
+            return;
+        }
         $done = ['first' => 0, 'second' => 0, 'deleted' => 0];
-        if (finder::setting_on('warnusers', true)) {
-            $done['second'] = cleaner::warn(finder::STAGE_SECOND);
-            $rest = cleaner::MAX_WARNINGS - $done['second'];
-            $done['first'] = $rest > 0 ? cleaner::warn(finder::STAGE_FIRST, $rest) : 0;
-            mtrace("Inactive users: {$done['first']} first and {$done['second']} second warnings sent.");
-        } else {
-            mtrace('Inactive users: warnings switched off in the settings.');
-        }
+        $done['second'] = cleaner::warn(finder::STAGE_SECOND);
+        $rest = cleaner::MAX_WARNINGS - $done['second'];
+        $done['first'] = $rest > 0 ? cleaner::warn(finder::STAGE_FIRST, $rest) : 0;
+        mtrace("Inactive users: {$done['first']} first and {$done['second']} second warnings sent.");
 
-        if (finder::setting_on('enabled', false)) {
-            $max = max(1, (int)(get_config('local_inactiveusers', 'maxperrun') ?: 100));
-            $done['deleted'] = cleaner::delete_due($max);
-            mtrace("Inactive users: {$done['deleted']} accounts deleted (inactive for more than " .
-                finder::days() . " days, warned at least " . finder::GRACE_DAYS . " days ago).");
-        } else {
-            mtrace('Inactive users: automatic deletion switched off in the settings, nothing deleted.');
-        }
+        $max = max(1, (int)(get_config('local_inactiveusers', 'maxperrun') ?: 100));
+        $done['deleted'] = cleaner::delete_due($max);
+        mtrace("Inactive users: {$done['deleted']} accounts deleted (inactive for more than " .
+            finder::days() . " days, past the date in the warning).");
 
         cleaner::send_summary($done);
     }

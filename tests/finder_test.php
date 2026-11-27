@@ -130,12 +130,12 @@ final class finder_test extends advanced_testcase {
 
     public function test_unset_settings_count_as_defaults(): void {
         $this->resetAfterTest();
-        unset_config('warnusers', 'local_inactiveusers');
+        unset_config('adminsummary', 'local_inactiveusers');
         unset_config('enabled', 'local_inactiveusers');
-        $this->assertTrue(finder::setting_on('warnusers', true));
+        $this->assertTrue(finder::setting_on('adminsummary', true));
         $this->assertFalse(finder::setting_on('enabled', false));
-        set_config('warnusers', 0, 'local_inactiveusers');
-        $this->assertFalse(finder::setting_on('warnusers', true));
+        set_config('adminsummary', 0, 'local_inactiveusers');
+        $this->assertFalse(finder::setting_on('adminsummary', true));
     }
 
     public function test_task_warns_once_and_deletes_only_after_grace(): void {
@@ -143,7 +143,6 @@ final class finder_test extends advanced_testcase {
         $this->resetAfterTest();
         $first = $this->inactive(200);
         $old = $this->inactive(400);
-        set_config('warnusers', 1, 'local_inactiveusers');
         set_config('enabled', 1, 'local_inactiveusers');
         $sink = $this->redirectMessages();
 
@@ -185,10 +184,13 @@ final class finder_test extends advanced_testcase {
             'userid' => $old->id, 'stage' => 2, 'timesent' => time() - 40 * DAYSECS, 'timedelete' => time(),
         ]);
         $sink = $this->redirectMessages();
+        $fresh = $this->inactive(200);
         $this->expectOutputRegex('/automatic deletion switched off/');
         (new task\cleanup())->execute();
+        $this->assertCount(0, $sink->get_messages()); // Off: nobody is warned either.
         $sink->close();
         $this->assertEquals(0, $DB->get_field('user', 'deleted', ['id' => $old->id]));
+        $this->assertFalse($DB->record_exists('local_inactiveusers_notice', ['userid' => $fresh->id]));
     }
 
     public function test_return_resets_warning(): void {

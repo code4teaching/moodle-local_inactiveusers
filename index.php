@@ -91,7 +91,6 @@ if ($action === 'delete') {
 
 $days = finder::stage_days();
 $enabled = finder::setting_on('enabled', false);
-$warn = finder::setting_on('warnusers', true);
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('manage', 'local_inactiveusers'));
@@ -100,9 +99,11 @@ echo $OUTPUT->notification(get_string($enabled ? 'status_on' : 'status_off', 'lo
     'max' => (int)(get_config('local_inactiveusers', 'maxperrun') ?: 100),
     'grace' => finder::GRACE_DAYS,
 ]), $enabled ? 'warning' : 'info');
-echo $OUTPUT->notification(get_string($warn ? 'warn_on' : 'warn_off', 'local_inactiveusers', (object)[
-    'first' => $days[finder::STAGE_FIRST], 'second' => $days[finder::STAGE_SECOND],
-]), 'info');
+if ($enabled) {
+    echo $OUTPUT->notification(get_string('warn_on', 'local_inactiveusers', (object)[
+        'first' => $days[finder::STAGE_FIRST], 'second' => $days[finder::STAGE_SECOND],
+    ]), 'info');
+}
 
 // Active exclusions, so the administrator sees what is never touched.
 $excl = [get_string('excl_admins', 'local_inactiveusers')];
