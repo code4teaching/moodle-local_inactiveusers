@@ -156,21 +156,15 @@ class cleaner {
         ]);
         $n = 0;
         foreach (get_admins() as $admin) {
-            $message = new \core\message\message();
-            $message->courseid = SITEID;
-            $message->component = 'local_inactiveusers';
-            $message->name = 'summary';
-            $message->userfrom = \core_user::get_noreply_user();
-            $message->userto = $admin;
-            $message->subject = get_string('summary_subject', 'local_inactiveusers', $a);
-            $message->fullmessage = get_string('summary_body', 'local_inactiveusers', $a);
-            $message->fullmessageformat = FORMAT_PLAIN;
-            $message->fullmessagehtml = '';
-            $message->smallmessage = $message->subject;
-            $message->notification = 1;
-            $message->contexturl = $url->out(false);
-            $message->contexturlname = get_string('manage', 'local_inactiveusers');
-            if (message_send($message)) {
+            $sent = self::notify(
+                $admin,
+                'summary',
+                get_string('summary_subject', 'local_inactiveusers', $a),
+                get_string('summary_body', 'local_inactiveusers', $a),
+                $a->url,
+                get_string('manage', 'local_inactiveusers')
+            );
+            if ($sent) {
                 $n++;
             }
         }
@@ -194,23 +188,46 @@ class cleaner {
             'url' => $login->out(false),
             'date' => userdate($timedelete, $sm->get_string('strftimedate', 'langconfig', null, $lang), $user->timezone),
         ];
+        $body = $stage === finder::STAGE_SECOND ? 'warning_body_last' : 'warning_body';
+        $sent = self::notify(
+            $user,
+            'warning',
+            $sm->get_string('warning_subject', 'local_inactiveusers', $a, $lang),
+            $sm->get_string($body, 'local_inactiveusers', $a, $lang),
+            $a->url,
+            $sm->get_string('warning_login', 'local_inactiveusers', null, $lang)
+        );
+        if (!$sent) {
+            throw new \moodle_exception('warningfailed', 'local_inactiveusers');
+        }
+    }
+
+    /**
+     * Sends one notification (popup and e-mail as the message settings allow) from the no-reply address.
+     *
+     * @param \stdClass $to
+     * @param string $name message provider: warning or summary
+     * @param string $subject
+     * @param string $body plain text
+     * @param string $url link shown with the notification
+     * @param string $urlname
+     * @return bool
+     */
+    private static function notify(\stdClass $to, string $name, string $subject, string $body, string $url, string $urlname): bool {
         $message = new \core\message\message();
         $message->courseid = SITEID;
         $message->component = 'local_inactiveusers';
-        $message->name = 'warning';
+        $message->name = $name;
         $message->userfrom = \core_user::get_noreply_user();
-        $message->userto = $user;
-        $message->subject = $sm->get_string('warning_subject', 'local_inactiveusers', $a, $lang);
-        $message->fullmessage = $sm->get_string($stage === finder::STAGE_SECOND ? 'warning_body_last' : 'warning_body',
-            'local_inactiveusers', $a, $lang);
+        $message->userto = $to;
+        $message->subject = $subject;
+        $message->fullmessage = $body;
         $message->fullmessageformat = FORMAT_PLAIN;
         $message->fullmessagehtml = '';
-        $message->smallmessage = $message->subject;
+        $message->smallmessage = $subject;
         $message->notification = 1;
-        $message->contexturl = $a->url;
-        $message->contexturlname = $sm->get_string('warning_login', 'local_inactiveusers', null, $lang);
-        if (!message_send($message)) {
-            throw new \moodle_exception('warningfailed', 'local_inactiveusers');
-        }
+        $message->contexturl = $url;
+        $message->contexturlname = $urlname;
+        return (bool)message_send($message);
     }
 }

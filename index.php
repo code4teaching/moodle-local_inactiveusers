@@ -68,8 +68,9 @@ if ($action === 'delete') {
         if (count($ids) > count($users)) {
             $names .= html_writer::tag('p', get_string('previewmore', 'local_inactiveusers', count($ids) - count($users)));
         }
-        $yes = new moodle_url($pageurl, ['action' => 'delete', 'idlist' => implode(',', $ids), 'confirm' => 1,
-            'sesskey' => sesskey()]);
+        $yes = new moodle_url($pageurl, [
+            'action' => 'delete', 'idlist' => implode(',', $ids), 'confirm' => 1, 'sesskey' => sesskey(),
+        ]);
         echo $OUTPUT->confirm(
             get_string('deleteconfirm', 'local_inactiveusers', count($ids)) . $names,
             new single_button($yes, get_string('deletenow', 'local_inactiveusers'), 'post', single_button::BUTTON_DANGER),
@@ -123,8 +124,11 @@ echo html_writer::tag('p', get_string('exclusions_now', 'local_inactiveusers')) 
 $buttons = function (array $actions) {
     $out = '';
     foreach ($actions as $action => $class) {
-        $out .= html_writer::tag('button', get_string('btn_' . $action, 'local_inactiveusers'),
-            ['type' => 'submit', 'name' => 'action', 'value' => $action, 'class' => "btn $class me-2"]);
+        $out .= html_writer::tag(
+            'button',
+            get_string('btn_' . $action, 'local_inactiveusers'),
+            ['type' => 'submit', 'name' => 'action', 'value' => $action, 'class' => "btn $class me-2"]
+        );
     }
     return html_writer::div($out, 'mb-4');
 };

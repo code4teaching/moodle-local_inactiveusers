@@ -108,7 +108,8 @@ if ($hassiteconfig) {
     ));
     $cohorts = [0 => get_string('nocohort', 'local_inactiveusers')];
     if ($ADMIN->fulltree) {
-        $cohorts += $DB->get_records_menu('cohort', ['contextid' => context_system::instance()->id], 'name', 'id, name');
+        $menu = $DB->get_records_menu('cohort', ['contextid' => context_system::instance()->id], 'name', 'id, name');
+        $cohorts += array_map('format_string', $menu);
     }
     $settings->add(new admin_setting_configselect(
         'local_inactiveusers/cohort',
