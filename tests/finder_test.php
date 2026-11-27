@@ -82,7 +82,6 @@ final class finder_test extends advanced_testcase {
         $this->assertNotContains((int)$CFG->siteguest, $ids);
         $this->assertEquals([(int)$first->id], array_map('intval', array_keys(finder::in_stage(finder::STAGE_FIRST))));
         $this->assertEquals([(int)$second->id], array_map('intval', array_keys(finder::in_stage(finder::STAGE_SECOND))));
-        $this->assertSame(count($this->ids(finder::STAGE_DELETE)), finder::count());
     }
 
     public function test_exclusions(): void {
@@ -171,6 +170,7 @@ final class finder_test extends advanced_testcase {
         // 31 days later the old account is due.
         $later = time() + 31 * DAYSECS;
         $this->assertEquals([(int)$old->id], array_map('intval', array_keys(finder::due(0, $later))));
+        $this->assertEquals([], array_keys(finder::due(0, time() + 29 * DAYSECS))); // Not before the date in the warning.
         $this->assertEquals(1, cleaner::delete_due(10, $later));
         $this->assertEquals(1, $DB->get_field('user', 'deleted', ['id' => $old->id]));
         $this->assertFalse($DB->record_exists('local_inactiveusers_notice', ['userid' => $old->id]));
@@ -221,6 +221,19 @@ final class finder_test extends advanced_testcase {
         cleaner::protect([$left->id]);
         $this->assertFalse(cleaner::delete_account((int)$left->id, finder::STAGE_FIRST));
         $this->assertFalse(cleaner::delete_account((int)get_admin()->id, finder::STAGE_FIRST));
+    }
+
+    public function test_lower_period_does_not_bring_deletion_forward(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $u = $this->inactive(300);
+        $DB->insert_record('local_inactiveusers_notice', (object)[
+            'userid' => $u->id, 'stage' => 2, 'timesent' => time() - 40 * DAYSECS, 'timedelete' => time() + 65 * DAYSECS,
+        ]);
+        set_config('days', 200, 'local_inactiveusers');
+        $this->assertContains((int)$u->id, $this->ids(finder::STAGE_DELETE));
+        $this->assertEquals([], finder::due());
+        $this->assertEquals([(int)$u->id], array_map('intval', array_keys(finder::due(0, time() + 66 * DAYSECS))));
     }
 
     public function test_stage_days_stay_in_order(): void {

@@ -86,8 +86,7 @@ class cleaner {
      * @return bool
      */
     public static function delete_account(int $userid, int $stage, ?int $now = null): bool {
-        global $DB, $CFG;
-        require_once($CFG->dirroot . '/user/lib.php');
+        global $DB;
         $user = $DB->get_record('user', ['id' => $userid, 'deleted' => 0]);
         if (!$user || is_siteadmin($user) || isguestuser($user) || !finder::is_candidate($userid, $stage, $now)) {
             return false;

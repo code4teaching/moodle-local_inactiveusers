@@ -87,17 +87,10 @@ class finder {
      * @param int $stage STAGE_FIRST, STAGE_SECOND or STAGE_DELETE
      * @param int $limit 0 = all
      * @param int|null $now for tests
-     * @return \stdClass[] id, firstname, lastname, email, username, auth, lastaccess, timecreated, suspended, inactivesince
+     * @return \stdClass[] id, name fields, email, username, auth, lastaccess, timecreated, suspended, inactivesince
      */
     public static function candidates(int $stage = self::STAGE_DELETE, int $limit = 0, ?int $now = null): array {
-        global $DB;
-        [$sql, $params] = self::where($stage, $now ?? time());
-        return $DB->get_records_sql(
-            "SELECT " . self::fields() . " FROM {user} u WHERE $sql ORDER BY inactivesince, u.id",
-            $params,
-            0,
-            $limit
-        );
+        return self::select(self::where($stage, $now ?? time()), $limit);
     }
 
     /**
@@ -109,57 +102,26 @@ class finder {
      * @return \stdClass[]
      */
     public static function in_stage(int $stage, int $limit = 0, ?int $now = null): array {
-        global $DB;
-        $now = $now ?? time();
-        [$sql, $params] = self::where($stage, $now);
-        if ($stage < self::STAGE_DELETE) {
-            $next = self::stage_days()[$stage + 1];
-            $sql .= " AND " . self::since() . " >= :nextcut";
-            $params['nextcut'] = $now - $next * DAYSECS;
-        }
-        return $DB->get_records_sql(
-            "SELECT " . self::fields() . " FROM {user} u WHERE $sql ORDER BY inactivesince, u.id",
-            $params,
-            0,
-            $limit
-        );
+        return self::select(self::where($stage, $now ?? time(), true), $limit);
     }
 
     /**
-     * Number of inactive accounts in a stage or later.
-     *
-     * @param int $stage
-     * @param int|null $now for tests
-     * @return int
-     */
-    public static function count(int $stage = self::STAGE_DELETE, ?int $now = null): int {
-        global $DB;
-        [$sql, $params] = self::where($stage, $now ?? time());
-        return $DB->count_records_sql("SELECT COUNT(1) FROM {user} u WHERE $sql", $params);
-    }
-
-    /**
-     * Accounts the nightly task may delete now: inactive longer than the deletion period, and warned at least
-     * GRACE_DAYS ago (a warning sent before the last access does not count; such warnings are removed anyway).
-     * Without warnings sent nobody is deleted automatically, also not right after installation.
+     * Accounts the nightly task may delete now: inactive longer than the deletion period, warned, and past every
+     * deletion date named in a warning (never earlier than GRACE_DAYS after that warning). Without a warning
+     * nobody is deleted automatically, also not right after installation, and lowering the period later does not
+     * bring a deletion forward. Warnings from before the last access do not count.
      *
      * @param int $limit 0 = all
      * @param int|null $now for tests
      * @return \stdClass[]
      */
     public static function due(int $limit = 0, ?int $now = null): array {
-        global $DB;
         $now = $now ?? time();
         [$sql, $params] = self::where(self::STAGE_DELETE, $now);
-        $sql .= " AND EXISTS (SELECT 1 FROM {local_inactiveusers_notice} n
-                               WHERE n.userid = u.id AND n.timesent <= :graced AND n.timesent >= " . self::since() . ")";
-        $params['graced'] = $now - self::GRACE_DAYS * DAYSECS;
-        return $DB->get_records_sql(
-            "SELECT " . self::fields() . " FROM {user} u WHERE $sql ORDER BY inactivesince, u.id",
-            $params,
-            0,
-            $limit
-        );
+        $valid = "n.userid = u.id AND n.timesent >= " . self::since();
+        $sql .= " AND EXISTS (SELECT 1 FROM {local_inactiveusers_notice} n WHERE $valid)
+                  AND NOT EXISTS (SELECT 1 FROM {local_inactiveusers_notice} n WHERE $valid AND n.timedelete > :now)";
+        return self::select([$sql, $params + ['now' => $now]], $limit);
     }
 
     /**
@@ -173,22 +135,10 @@ class finder {
      * @return \stdClass[]
      */
     public static function unwarned(int $stage, int $limit = 0, ?int $now = null): array {
-        global $DB;
-        $now = $now ?? time();
-        [$sql, $params] = self::where($stage, $now);
-        if ($stage === self::STAGE_FIRST) {
-            $sql .= " AND " . self::since() . " >= :nextcut";
-            $params['nextcut'] = $now - self::stage_days()[self::STAGE_SECOND] * DAYSECS;
-        }
+        [$sql, $params] = self::where($stage, $now ?? time(), $stage === self::STAGE_FIRST);
         $sql .= " AND NOT EXISTS (SELECT 1 FROM {local_inactiveusers_notice} n
                                    WHERE n.userid = u.id AND n.stage >= :stage AND n.timesent >= " . self::since() . ")";
-        $params['stage'] = $stage;
-        return $DB->get_records_sql(
-            "SELECT " . self::fields() . " FROM {user} u WHERE $sql ORDER BY inactivesince, u.id",
-            $params,
-            0,
-            $limit
-        );
+        return self::select([$sql, $params + ['stage' => $stage]], $limit);
     }
 
     /**
@@ -210,7 +160,7 @@ class finder {
     }
 
     /**
-     * Whether an account is inactive (any stage) and not excluded: checked again right before deleting it.
+     * Whether an account is inactive in the stage (or later) and not excluded: checked again right before deleting.
      *
      * @param int $userid
      * @param int $stage
@@ -218,9 +168,7 @@ class finder {
      * @return bool
      */
     public static function is_candidate(int $userid, int $stage = self::STAGE_FIRST, ?int $now = null): bool {
-        global $DB;
-        [$sql, $params] = self::where($stage, $now ?? time());
-        return $DB->record_exists_sql("SELECT 1 FROM {user} u WHERE u.id = :one AND $sql", $params + ['one' => $userid]);
+        return self::filter_candidates([$userid], $stage, $now) !== [];
     }
 
     /**
@@ -293,6 +241,24 @@ class finder {
     }
 
     /**
+     * Runs a condition from where() and returns the accounts, longest unused first.
+     *
+     * @param array $where [sql, params]
+     * @param int $limit 0 = all
+     * @return \stdClass[]
+     */
+    private static function select(array $where, int $limit): array {
+        global $DB;
+        [$sql, $params] = $where;
+        return $DB->get_records_sql(
+            "SELECT " . self::fields() . " FROM {user} u WHERE $sql ORDER BY inactivesince, u.id",
+            $params,
+            0,
+            $limit
+        );
+    }
+
+    /**
      * SQL for "inactive since": the later of last access and creation.
      *
      * @return string
@@ -302,15 +268,16 @@ class finder {
     }
 
     /**
-     * SQL condition for a stage and all exclusions.
+     * SQL condition for a stage (or exactly that stage) and all exclusions.
      *
      * @param int $stage
      * @param int $now
+     * @param bool $exact only this stage, not the later ones
      * @return array [sql, params]
      */
-    private static function where(int $stage, int $now): array {
+    private static function where(int $stage, int $now, bool $exact = false): array {
         global $DB, $CFG;
-        $days = self::stage_days()[$stage] ?? self::days();
+        $stagedays = self::stage_days();
 
         $keep = array_filter(array_map('intval', explode(',', $CFG->siteadmins ?? '')));
         $keep[] = (int)$CFG->siteguest;
@@ -319,7 +286,11 @@ class finder {
 
         $sql = "u.deleted = 0 AND u.mnethostid = :local AND u.id $notin AND " . self::since() . " < :cutoff
                 AND NOT EXISTS (SELECT 1 FROM {local_inactiveusers_protect} p WHERE p.userid = u.id)";
-        $params += ['local' => $CFG->mnet_localhost_id, 'cutoff' => $now - $days * DAYSECS];
+        $params += ['local' => $CFG->mnet_localhost_id, 'cutoff' => $now - $stagedays[$stage] * DAYSECS];
+        if ($exact && isset($stagedays[$stage + 1])) {
+            $sql .= " AND " . self::since() . " >= :nextcut";
+            $params['nextcut'] = $now - $stagedays[$stage + 1] * DAYSECS;
+        }
 
         if (!self::setting_on('includesuspended', false)) {
             $sql .= " AND u.suspended = 0";

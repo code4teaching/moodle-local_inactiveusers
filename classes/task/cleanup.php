@@ -16,6 +16,9 @@
 
 namespace local_inactiveusers\task;
 
+use local_inactiveusers\local\cleaner;
+use local_inactiveusers\local\finder;
+
 /**
  * Scheduled task: warns inactive accounts and, if switched on, deletes the ones that are due.
  *
@@ -42,29 +45,27 @@ class cleanup extends \core\task\scheduled_task {
      * Warns, deletes, reports.
      */
     public function execute(): void {
-        $finder = \local_inactiveusers\local\finder::class;
-        $cleaner = \local_inactiveusers\local\cleaner::class;
-        $finder::forget_returned();
+        finder::forget_returned();
 
         $done = ['first' => 0, 'second' => 0, 'deleted' => 0];
-        if ($finder::setting_on('warnusers', true)) {
-            $done['second'] = $cleaner::warn($finder::STAGE_SECOND);
-            $rest = $cleaner::MAX_WARNINGS - $done['second'];
-            $done['first'] = $rest > 0 ? $cleaner::warn($finder::STAGE_FIRST, $rest) : 0;
+        if (finder::setting_on('warnusers', true)) {
+            $done['second'] = cleaner::warn(finder::STAGE_SECOND);
+            $rest = cleaner::MAX_WARNINGS - $done['second'];
+            $done['first'] = $rest > 0 ? cleaner::warn(finder::STAGE_FIRST, $rest) : 0;
             mtrace("Inactive users: {$done['first']} first and {$done['second']} second warnings sent.");
         } else {
             mtrace('Inactive users: warnings switched off in the settings.');
         }
 
-        if ($finder::setting_on('enabled', false)) {
+        if (finder::setting_on('enabled', false)) {
             $max = max(1, (int)(get_config('local_inactiveusers', 'maxperrun') ?: 100));
-            $done['deleted'] = $cleaner::delete_due($max);
+            $done['deleted'] = cleaner::delete_due($max);
             mtrace("Inactive users: {$done['deleted']} accounts deleted (inactive for more than " .
-                $finder::days() . " days, warned at least " . $finder::GRACE_DAYS . " days ago).");
+                finder::days() . " days, warned at least " . finder::GRACE_DAYS . " days ago).");
         } else {
             mtrace('Inactive users: automatic deletion switched off in the settings, nothing deleted.');
         }
 
-        $cleaner::send_summary($done);
+        cleaner::send_summary($done);
     }
 }
