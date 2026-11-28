@@ -24,8 +24,8 @@ and data should not stay forever.
   - members of one cohort,
   - single accounts on the protection list.
 - **Management page** (*Site administration → Plugins → Local plugins → Inactive users → Manage inactive accounts*):
-  accounts by stage with the warning sent, *Delete selected now* (with confirmation), *Protect selected*, and the
-  protection list with *Remove protection*.
+  accounts by stage with the warning sent, a checkbox to select a whole group, *Delete selected now* (with
+  confirmation; runs in the background), *Protect selected*, and the protection list with *Remove protection*.
 - **Off after installation.** The management page works at once; warnings and the nightly deletion start only
   after *Warn and delete automatically* is switched on, so no email announces a deletion that will not happen. *At most per night* (default 100) limits the damage of a wrong setting.
 - **Summary to administrators** after each run that warned or deleted accounts.

@@ -27,6 +27,7 @@ require_once($CFG->libdir . '/adminlib.php');
 
 use local_inactiveusers\local\cleaner;
 use local_inactiveusers\local\finder;
+use local_inactiveusers\task\delete_accounts;
 
 admin_externalpage_setup('local_inactiveusers_preview');
 $pageurl = new moodle_url('/local/inactiveusers/index.php');
@@ -54,8 +55,8 @@ if ($action === 'unprotect') {
 }
 if ($action === 'delete') {
     require_sesskey();
-    // Only accounts that are inactive and not excluded can be deleted here.
-    $ids = finder::filter_candidates($ids, finder::STAGE_FIRST);
+    // Only accounts that are inactive, not excluded and not already waiting for deletion.
+    $ids = array_values(array_diff(finder::filter_candidates($ids, finder::STAGE_FIRST), delete_accounts::pending()));
     if (!$ids) {
         redirect($pageurl, get_string('noneselected', 'local_inactiveusers'), null, \core\output\notification::NOTIFY_WARNING);
     }
@@ -79,19 +80,25 @@ if ($action === 'delete') {
         echo $OUTPUT->footer();
         exit;
     }
-    core_php_time_limit::raise();
-    raise_memory_limit(MEMORY_EXTRA);
-    $n = 0;
-    foreach ($ids as $id) {
-        if (cleaner::delete_account($id, finder::STAGE_FIRST)) {
-            $n++;
-        }
-    }
-    redirect($pageurl, get_string('deleted_done', 'local_inactiveusers', $n), null, \core\output\notification::NOTIFY_SUCCESS);
+    // In the background: hundreds of accounts would run into the web server's time limit here.
+    $n = delete_accounts::queue($ids);
+    redirect($pageurl, get_string('deletequeued', 'local_inactiveusers', $n), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
 $days = finder::stage_days();
 $enabled = finder::setting_on('enabled', false);
+$pending = delete_accounts::pending();
+// One checkbox in each table's header selects or clears all accounts of that table.
+$selectall = <<<'JS'
+document.querySelectorAll('.local-inactiveusers-all').forEach(function(all) {
+    all.addEventListener('change', function() {
+        all.closest('table').querySelectorAll('tbody input[type=checkbox]:not(:disabled)').forEach(function(box) {
+            box.checked = all.checked;
+        });
+    });
+});
+JS;
+$PAGE->requires->js_amd_inline($selectall);
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('manage', 'local_inactiveusers'));
@@ -144,7 +151,7 @@ foreach ([finder::STAGE_DELETE, finder::STAGE_SECOND, finder::STAGE_FIRST] as $s
     }
     echo html_writer::start_tag('form', ['method' => 'post', 'action' => $pageurl->out(false)]);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-    echo \local_inactiveusers\local\page::table($list, true);
+    echo \local_inactiveusers\local\page::table($list, true, $pending);
     if ($total === null) {
         echo html_writer::tag('p', get_string('listcapped', 'local_inactiveusers', 500));
     }
@@ -167,7 +174,7 @@ $protected = $DB->get_records_sql(
 if ($protected) {
     echo html_writer::start_tag('form', ['method' => 'post', 'action' => $pageurl->out(false)]);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-    echo \local_inactiveusers\local\page::table($protected, false);
+    echo \local_inactiveusers\local\page::table($protected, false, []);
     echo $buttons(['unprotect' => 'btn-secondary']);
     echo html_writer::end_tag('form');
 } else {

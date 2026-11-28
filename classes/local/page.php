@@ -33,16 +33,23 @@ class page {
      *
      * @param \stdClass[] $list
      * @param bool $withwarning
+     * @param int[] $pending accounts waiting for deletion (keyed by id): marked, not selectable
      * @return string
      */
-    public static function table(array $list, bool $withwarning): string {
+    public static function table(array $list, bool $withwarning, array $pending): string {
         global $DB;
         $table = new html_table();
-        $head = ['', 'colname', 'colemail', 'colauth', 'collastaccess', 'colcreated'];
+        $head = ['colname', 'colemail', 'colauth', 'collastaccess', 'colcreated'];
         if ($withwarning) {
             $head[] = 'colwarned';
         }
-        $table->head = array_map(fn($k) => $k ? get_string($k, 'local_inactiveusers') : '', $head);
+        $all = html_writer::checkbox('', 1, false, '', [
+            'class' => 'local-inactiveusers-all',
+            'title' => get_string('selectall', 'local_inactiveusers'),
+            'aria-label' => get_string('selectall', 'local_inactiveusers'),
+        ]);
+        $table->head = array_merge([$all], array_map(fn($k) => get_string($k, 'local_inactiveusers'), $head));
+        $pendingbadge = get_string('pending', 'local_inactiveusers');
         $notices = [];
         if ($withwarning && $list) {
             [$in, $params] = $DB->get_in_or_equal(array_keys($list));
@@ -51,10 +58,21 @@ class page {
             }
         }
         foreach ($list as $u) {
+            $waiting = isset($pending[$u->id]);
+            // Accounts already waiting for deletion are shown, but cannot be selected again.
+            $box = $waiting
+                ? html_writer::checkbox('', 1, false, '', ['disabled' => 'disabled', 'aria-label' => fullname($u)])
+                : html_writer::checkbox('ids[]', $u->id, false, '', ['aria-label' => fullname($u)]);
+            $name = html_writer::link(new moodle_url('/user/profile.php', ['id' => $u->id]), s(fullname($u)));
+            if ($u->suspended) {
+                $name .= ' ' . html_writer::span(get_string('suspended'), 'badge bg-secondary');
+            }
+            if ($waiting) {
+                $name .= ' ' . html_writer::span($pendingbadge, 'badge bg-danger');
+            }
             $row = [
-                html_writer::checkbox('ids[]', $u->id, false, '', ['aria-label' => fullname($u)]),
-                html_writer::link(new moodle_url('/user/profile.php', ['id' => $u->id]), s(fullname($u)))
-                    . ($u->suspended ? ' ' . html_writer::span(get_string('suspended'), 'badge bg-secondary') : ''),
+                $box,
+                $name,
                 s($u->email),
                 s($u->auth),
                 $u->lastaccess ? userdate($u->lastaccess) : get_string('colnever', 'local_inactiveusers'),

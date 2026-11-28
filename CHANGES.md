@@ -1,5 +1,12 @@
 # Changes
 
+## 0.2.3 (2026-11-28)
+
+- Management page: a checkbox in each table's header selects or clears all accounts of that group.
+- *Delete selected now* runs in the background (an ad hoc task per 100 accounts) instead of in the page request,
+  so hundreds of accounts no longer run into the web server's time limit (504). Until deleted, the accounts are
+  marked *being deleted* and cannot be selected again; each is checked again right before deletion.
+
 ## 0.2.2 (2026-11-27)
 
 - Tests: the privacy provider also finds the administrator who protected an account, and nothing for an
