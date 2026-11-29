@@ -24,18 +24,21 @@ namespace local_inactiveusers\local;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class cleaner {
-    /** @var int Warnings sent per run at most (the rest follows the next nights). */
+    /** @var int Upper bound for the setting "Warnings at most per night" (the rest follows the next nights). */
     public const MAX_WARNINGS = 500;
 
     /**
-     * Sends the warnings that are due for a stage, each only once.
+     * Sends the warnings that are due for a stage, each only once. A warning that cannot be sent (no valid address,
+     * email switched off for the account, sending failed) is kept as failed: tried again after RETRY_DAYS, and
+     * the account is not deleted automatically meanwhile.
      *
      * @param int $stage finder::STAGE_FIRST or finder::STAGE_SECOND
-     * @param int $limit
+     * @param int $limit attempts at most (sent and failed together)
      * @param int|null $now for tests
+     * @param int $failed increased by the number of warnings that could not be sent
      * @return int number of warnings sent
      */
-    public static function warn(int $stage, int $limit = self::MAX_WARNINGS, ?int $now = null): int {
+    public static function warn(int $stage, int $limit, ?int $now = null, int &$failed = 0): int {
         global $DB;
         $now = $now ?? time();
         $sent = 0;
@@ -44,20 +47,47 @@ class cleaner {
             if (!$user) {
                 continue;
             }
-            $timedelete = finder::deletion_date((int)$candidate->inactivesince, $now);
-            try {
-                self::send_warning($user, $stage, $timedelete);
-            } catch (\Throwable $e) {
-                mtrace("Inactive users: warning to account {$user->id} failed: " . $e->getMessage());
-                continue;
+            $timedelete = finder::deletion_date((int)$candidate->inactivesince, $now, $stage);
+            if ($stage === finder::STAGE_SECOND) {
+                // Never earlier than the date the first warning named.
+                $first = $DB->get_field('local_inactiveusers_notice', 'timedelete', [
+                    'userid' => $user->id, 'stage' => finder::STAGE_FIRST, 'status' => finder::SENT,
+                ]);
+                $timedelete = max($timedelete, (int)$first);
+            }
+            $ok = self::deliverable($user);
+            if ($ok) {
+                try {
+                    self::send_warning($user, $stage, $timedelete);
+                } catch (\Throwable $e) {
+                    mtrace("Inactive users: warning to account {$user->id} failed: " . $e->getMessage());
+                    $ok = false;
+                }
             }
             $DB->delete_records('local_inactiveusers_notice', ['userid' => $user->id, 'stage' => $stage]);
             $DB->insert_record('local_inactiveusers_notice', (object)[
                 'userid' => $user->id, 'stage' => $stage, 'timesent' => $now, 'timedelete' => $timedelete,
+                'status' => $ok ? finder::SENT : finder::FAILED,
             ]);
-            $sent++;
+            if ($ok) {
+                $sent++;
+            } else {
+                $failed++;
+            }
         }
         return $sent;
+    }
+
+    /**
+     * Whether a warning email can reach the account: a valid address, email not switched off, not over the bounce
+     * threshold.
+     *
+     * @param \stdClass $user
+     * @return bool
+     */
+    public static function deliverable(\stdClass $user): bool {
+        return !empty($user->email) && validate_email($user->email) && empty($user->emailstop)
+            && !over_bounce_threshold($user);
     }
 
     /**
@@ -142,7 +172,7 @@ class cleaner {
     /**
      * Sends the summary of a run to the site administrators, if anything happened.
      *
-     * @param array $done ['first' => int, 'second' => int, 'deleted' => int]
+     * @param array $done ['first' => int, 'second' => int, 'failed' => int, 'deleted' => int]
      * @return int number of administrators notified
      */
     public static function send_summary(array $done): int {
@@ -151,6 +181,7 @@ class cleaner {
         }
         $url = new \moodle_url('/local/inactiveusers/index.php');
         $a = (object)($done + [
+            'failed' => 0,
             'site' => format_string(get_site()->fullname),
             'url' => $url->out(false),
         ]);

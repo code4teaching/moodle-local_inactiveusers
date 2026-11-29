@@ -61,5 +61,15 @@ function xmldb_local_inactiveusers_upgrade($oldversion) {
 
         upgrade_plugin_savepoint(true, 2026112700, 'local', 'inactiveusers');
     }
+
+    if ($oldversion < 2026112900) {
+        // 0.2.4: warnings that could not be sent are kept as such (tried again later, no automatic deletion).
+        $table = new xmldb_table('local_inactiveusers_notice');
+        $field = new xmldb_field('status', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '0', 'timedelete');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026112900, 'local', 'inactiveusers');
+    }
     return true;
 }

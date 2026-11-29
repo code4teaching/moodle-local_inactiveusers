@@ -73,10 +73,17 @@ if ($hassiteconfig) {
         1
     ));
     $settings->add(new admin_setting_configtext(
+        'local_inactiveusers/maxwarnings',
+        get_string('maxwarnings', 'local_inactiveusers'),
+        get_string('maxwarnings_desc', 'local_inactiveusers'),
+        50,
+        PARAM_INT
+    ));
+    $settings->add(new admin_setting_configtext(
         'local_inactiveusers/maxperrun',
         get_string('maxperrun', 'local_inactiveusers'),
         get_string('maxperrun_desc', 'local_inactiveusers'),
-        100,
+        50,
         PARAM_INT
     ));
 

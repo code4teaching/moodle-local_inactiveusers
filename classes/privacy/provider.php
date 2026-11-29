@@ -52,6 +52,7 @@ class provider implements
             'stage' => 'privacy:metadata:notice:stage',
             'timesent' => 'privacy:metadata:notice:timesent',
             'timedelete' => 'privacy:metadata:notice:timedelete',
+            'status' => 'privacy:metadata:notice:status',
         ], 'privacy:metadata:notice');
         $collection->add_subsystem_link('core_message', [], 'privacy:metadata:core_message');
         return $collection;
@@ -116,6 +117,7 @@ class provider implements
                 'stage' => $n->stage,
                 'timesent' => transform::datetime($n->timesent),
                 'timedelete' => transform::datetime($n->timedelete),
+                'sent' => transform::yesno((int)$n->status === \local_inactiveusers\local\finder::SENT),
             ];
         }
         if ($data) {

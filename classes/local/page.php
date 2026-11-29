@@ -80,10 +80,17 @@ class page {
             ];
             if ($withwarning) {
                 $n = $notices[$u->id] ?? null;
-                $row[] = $n ? get_string('warnedon', 'local_inactiveusers', (object)[
+                $dates = $n ? (object)[
                     'sent' => userdate($n->timesent, get_string('strftimedate', 'langconfig')),
                     'delete' => userdate($n->timedelete, get_string('strftimedate', 'langconfig')),
-                ]) : '–';
+                ] : null;
+                if (!$n) {
+                    $row[] = '–';
+                } else if ((int)$n->status === finder::FAILED) {
+                    $row[] = html_writer::span(get_string('warnfailedon', 'local_inactiveusers', $dates), 'text-danger');
+                } else {
+                    $row[] = get_string('warnedon', 'local_inactiveusers', $dates);
+                }
             }
             $table->data[] = $row;
         }

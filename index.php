@@ -104,13 +104,16 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('manage', 'local_inactiveusers'));
 echo $OUTPUT->notification(get_string($enabled ? 'status_on' : 'status_off', 'local_inactiveusers', (object)[
     'days' => $days[finder::STAGE_DELETE],
-    'max' => (int)(get_config('local_inactiveusers', 'maxperrun') ?: 100),
+    'max' => finder::max_deletions(),
     'grace' => finder::GRACE_DAYS,
 ]), $enabled ? 'warning' : 'info');
 if ($enabled) {
     echo $OUTPUT->notification(get_string('warn_on', 'local_inactiveusers', (object)[
-        'first' => $days[finder::STAGE_FIRST], 'second' => $days[finder::STAGE_SECOND],
+        'first' => $days[finder::STAGE_FIRST], 'second' => $days[finder::STAGE_SECOND], 'max' => finder::max_warnings(),
     ]), 'info');
+}
+if ($failed = finder::count_failed()) {
+    echo $OUTPUT->notification(get_string('failed_now', 'local_inactiveusers', $failed), 'warning');
 }
 
 // Active exclusions, so the administrator sees what is never touched.

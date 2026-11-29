@@ -52,14 +52,18 @@ class cleanup extends \core\task\scheduled_task {
             mtrace('Inactive users: automatic deletion switched off in the settings, nobody warned or deleted.');
             return;
         }
-        $done = ['first' => 0, 'second' => 0, 'deleted' => 0];
-        $done['second'] = cleaner::warn(finder::STAGE_SECOND);
-        $rest = cleaner::MAX_WARNINGS - $done['second'];
-        $done['first'] = $rest > 0 ? cleaner::warn(finder::STAGE_FIRST, $rest) : 0;
-        mtrace("Inactive users: {$done['first']} first and {$done['second']} second warnings sent.");
+        $done = ['first' => 0, 'second' => 0, 'failed' => 0, 'deleted' => 0];
+        // At most this many warnings a night (sent and failed together): mail servers limit bulk email.
+        $limit = finder::max_warnings();
+        $failed = 0;
+        $done['second'] = cleaner::warn(finder::STAGE_SECOND, $limit, null, $failed);
+        $rest = $limit - $done['second'] - $failed;
+        $done['first'] = $rest > 0 ? cleaner::warn(finder::STAGE_FIRST, $rest, null, $failed) : 0;
+        $done['failed'] = $failed;
+        mtrace("Inactive users: {$done['first']} first and {$done['second']} second warnings sent, {$failed} could not be " .
+            "sent (tried again in " . finder::RETRY_DAYS . " days, not deleted automatically meanwhile).");
 
-        $max = max(1, (int)(get_config('local_inactiveusers', 'maxperrun') ?: 100));
-        $done['deleted'] = cleaner::delete_due($max);
+        $done['deleted'] = cleaner::delete_due(finder::max_deletions());
         mtrace("Inactive users: {$done['deleted']} accounts deleted (inactive for more than " .
             finder::days() . " days, past the date in the warning).");
 

@@ -138,7 +138,7 @@ final class finder_test extends advanced_testcase {
         $this->assertFalse(finder::setting_on('adminsummary', true));
     }
 
-    public function test_task_warns_once_and_deletes_only_after_grace(): void {
+    public function test_task_warns_in_order_and_deletes_only_after_both_warnings(): void {
         global $DB;
         $this->resetAfterTest();
         $first = $this->inactive(200);
@@ -148,10 +148,17 @@ final class finder_test extends advanced_testcase {
 
         $this->expectOutputRegex('/0 accounts deleted/');
         (new task\cleanup())->execute();
-        // Old account: second (last) warning, not deleted yet although inactive for longer than the period.
-        $this->assertEquals(0, $DB->get_field('user', 'deleted', ['id' => $old->id]));
-        $this->assertTrue($DB->record_exists('local_inactiveusers_notice', ['userid' => $old->id, 'stage' => 2]));
-        $this->assertTrue($DB->record_exists('local_inactiveusers_notice', ['userid' => $first->id, 'stage' => 1]));
+        // Both get the first warning, also the account that was already old: nobody gets the last warning first.
+        foreach ([$first, $old] as $u) {
+            $this->assertTrue($DB->record_exists(
+                'local_inactiveusers_notice',
+                ['userid' => $u->id, 'stage' => finder::STAGE_FIRST, 'status' => finder::SENT]
+            ));
+            $this->assertFalse($DB->record_exists(
+                'local_inactiveusers_notice',
+                ['userid' => $u->id, 'stage' => finder::STAGE_SECOND]
+            ));
+        }
         $towarned = array_map(fn($m) => (int)$m->useridto, array_filter(
             $sink->get_messages(),
             fn($m) => $m->component === 'local_inactiveusers' && $m->eventtype === 'warning'
@@ -166,14 +173,73 @@ final class finder_test extends advanced_testcase {
         (new task\cleanup())->execute();
         $this->assertCount(0, array_filter($sink->get_messages(), fn($m) => $m->eventtype === 'warning'));
 
-        // 31 days later the old account is due.
-        $later = time() + 31 * DAYSECS;
-        $this->assertEquals([(int)$old->id], array_map('intval', array_keys(finder::due(0, $later))));
-        $this->assertEquals([], array_keys(finder::due(0, time() + 29 * DAYSECS))); // Not before the date in the warning.
-        $this->assertEquals(1, cleaner::delete_due(10, $later));
+        // The first warning names a date at least twice GRACE_DAYS ahead; no second warning before GRACE_DAYS.
+        $date1 = (int)$DB->get_field('local_inactiveusers_notice', 'timedelete', ['userid' => $old->id, 'stage' => 1]);
+        $this->assertGreaterThanOrEqual(time() + 2 * finder::GRACE_DAYS * DAYSECS - 60, $date1);
+        $this->assertEquals([], array_keys(finder::unwarned(finder::STAGE_SECOND, 0, time() + 29 * DAYSECS)));
+        $this->assertEquals([], array_keys(finder::due(0, time() + 100 * DAYSECS))); // Without the second warning.
+
+        // 31 days later the old account gets the second warning, never with an earlier date than the first one.
+        $failed = 0;
+        $this->assertEquals(1, cleaner::warn(finder::STAGE_SECOND, 50, time() + 31 * DAYSECS, $failed));
+        $this->assertEquals(0, $failed);
+        $date2 = (int)$DB->get_field('local_inactiveusers_notice', 'timedelete', ['userid' => $old->id, 'stage' => 2]);
+        $this->assertGreaterThanOrEqual($date1, $date2);
+        $this->assertEquals([], array_keys(finder::due(0, $date2 - 1)));
+        $this->assertEquals([(int)$old->id], array_map('intval', array_keys(finder::due(0, $date2))));
+        $this->assertEquals(1, cleaner::delete_due(10, $date2));
         $this->assertEquals(1, $DB->get_field('user', 'deleted', ['id' => $old->id]));
         $this->assertFalse($DB->record_exists('local_inactiveusers_notice', ['userid' => $old->id]));
         $sink->close();
+    }
+
+    public function test_undeliverable_is_retried_and_never_deleted_automatically(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $stop = $this->inactive(400, ['emailstop' => 1]);
+        $this->inactive(400);
+        $sink = $this->redirectMessages();
+        $failed = 0;
+        $this->assertEquals(1, cleaner::warn(finder::STAGE_FIRST, 50, null, $failed));
+        $this->assertEquals(1, $failed);
+        $this->assertTrue($DB->record_exists(
+            'local_inactiveusers_notice',
+            ['userid' => $stop->id, 'stage' => finder::STAGE_FIRST, 'status' => finder::FAILED]
+        ));
+        $this->assertEquals(1, finder::count_failed());
+
+        // Not tried again within RETRY_DAYS, after that again.
+        $failed = 0;
+        $this->assertEquals(0, cleaner::warn(finder::STAGE_FIRST, 50, time() + DAYSECS, $failed));
+        $this->assertEquals(0, $failed);
+        cleaner::warn(finder::STAGE_FIRST, 50, time() + (finder::RETRY_DAYS + 1) * DAYSECS, $failed);
+        $this->assertEquals(1, $failed);
+
+        // Never a second warning or an automatic deletion.
+        $later = time() + 400 * DAYSECS;
+        $second = array_map('intval', array_keys(finder::unwarned(finder::STAGE_SECOND, 0, $later)));
+        $this->assertNotContains((int)$stop->id, $second);
+        $this->assertNotContains((int)$stop->id, array_map('intval', array_keys(finder::due(0, $later))));
+        $sink->close();
+    }
+
+    public function test_warnings_per_night_limited(): void {
+        global $DB;
+        $this->resetAfterTest();
+        for ($i = 0; $i < 3; $i++) {
+            $this->inactive(400);
+        }
+        set_config('enabled', 1, 'local_inactiveusers');
+        set_config('maxwarnings', 2, 'local_inactiveusers');
+        $sink = $this->redirectMessages();
+        $this->expectOutputRegex('/2 first and 0 second warnings sent/');
+        (new task\cleanup())->execute();
+        $this->assertEquals(2, $DB->count_records('local_inactiveusers_notice'));
+        $sink->close();
+        unset_config('maxwarnings', 'local_inactiveusers');
+        $this->assertEquals(50, finder::max_warnings());
+        set_config('maxwarnings', 9999, 'local_inactiveusers');
+        $this->assertEquals(500, finder::max_warnings());
     }
 
     public function test_task_off_deletes_nothing(): void {

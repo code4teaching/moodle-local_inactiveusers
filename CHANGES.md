@@ -1,5 +1,17 @@
 # Changes
 
+## 0.2.4 (2026-11-29)
+
+- **At most 50 warnings a night** (new setting *Warnings at most per night*, 1–500; before: 500). Many mail servers
+  accept only a limited number of emails in a short time; the rest follows in the next nights.
+- **Warnings that cannot be sent** (no valid address, email switched off for the account, over the bounce threshold,
+  sending failed) are kept as failed instead of being tried again every night: tried again after 7 days. Such
+  accounts are not deleted automatically; the management page counts and marks them.
+- **Accounts that were already old when switched on get the first warning first**, the second at the earliest 30
+  days later, and are deleted at the earliest 30 days after the second warning. Before, they got only the last
+  warning and could be deleted 30 days later.
+- *Delete at most per night* defaults to 50 (before 100); *Delete selected now* runs in batches of 50.
+- Database: field `status` in `local_inactiveusers_notice` (upgrade step).
 ## 0.2.3 (2026-11-28)
 
 - Management page: a checkbox in each table's header selects or clears all accounts of that group.

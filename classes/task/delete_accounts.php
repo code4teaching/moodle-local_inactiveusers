@@ -29,7 +29,7 @@ use local_inactiveusers\local\finder;
  */
 class delete_accounts extends \core\task\adhoc_task {
     /** @var int Accounts per task, so one task never runs for long. */
-    public const CHUNK = 100;
+    public const CHUNK = 50;
 
     /**
      * Queues the deletion of these accounts, in tasks of CHUNK accounts.
